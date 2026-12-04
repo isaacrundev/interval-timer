@@ -79,6 +79,20 @@ const BG = { lead: 0xd68910, work: 0xc0392b, rest: 0x1e8449, done: 0x1f618d }
 
 聲音用 `SystemSounds`（API_LEVEL 3.6 的系統鈴聲，不用自帶音檔）。手錶關掉系統鈴聲時 `getEnabled()` 回 false，會靜音但不會出錯。
 
+## 打包後 appName 會變 null（商店列表顯示 NULL）
+
+zpm 3.4.x 打包 `device.zip/app.json` 時，會把 `app.*` 攤平到最外層，但**不會**補上最外層的 `appName`，只留 `i18n.<lang>.appName`。
+手錶端讀 `i18n`（正常顯示），Zepp 手機 App 的應用程式列表讀最外層 `appName` → 顯示 `NULL`。這是打包器的空欄位，不是 UI bug。
+
+每次 `zeus build` 之後補一次（會就地改寫 `dist/*.zab`，可重複執行）：
+
+```bash
+node scripts/fix-appname.mjs              # 處理 dist/ 下所有 .zab
+node scripts/fix-appname.mjs path/to.zab  # 只處理指定檔
+```
+
+驗證：解開 zab → 取 480x480 的 zpk → 解 `device.zip` → `app.json` 的**最外層** `appName` 必須是字串。
+
 ## 螢幕常亮
 
 倒數頁一 build 就 `keepAwake()`：`setPageBrightTime`（2 小時）＋ `pauseDropWristScreenOff` / `pausePalmScreenOff`（`@zos/display`，API_LEVEL 2.1，duration = 2 小時），`tick()` 再每 10 秒補一次（系統可能中途把暫停熄屏清掉）。
