@@ -11,7 +11,7 @@ zeus dev                    # 模擬器
 bash scripts/watch-install.sh   # 直接裝到真錶（走 bridge）
 ```
 
-裝到真錶：手機 Zepp App →「我的 → 設定 → 關於」連點 Zepp 圖示 7 次 → 開發者模式，先把裡面的 Bridge 開起來，再跑 `bash scripts/watch-install.sh`（需要 macOS 內建的 `/usr/bin/expect`）。它會自己 connect + install，約 15 秒；失敗碼 3 = 手機端 Bridge 沒開。
+裝到真錶：手機 Zepp App →「我的（Profile）→ 設定（Settings）→ 關於（About）」，對 **Zepp 圖示連點 7 次**，直到彈出視窗（官方：[5. Preview on a Watch](https://docs.zepp.com/docs/guides/quick-start/preview/)）。進開發者模式後，點**右上角 ＋** 展開選單 → 點 **Bridge** 開啟（官方：[Developer Bridge Mode](https://docs.zepp.com/docs/guides/faq/developer-bridge-mode/)）。然後跑 `python3 scripts/watch_install.py`（WSL 沒有 expect，這支用 pty）；失敗碼 3 = 手機端 Bridge 沒開。Zepp App 需 ≥ 6.9.0。
 
 不想用 bridge 也可以走 QR：`zeus preview --target "Amazfit Balance 2"`，再從開發者模式「掃一掃」掃 terminal 的 QR。
 
