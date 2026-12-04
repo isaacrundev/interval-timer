@@ -17,6 +17,10 @@ selenium-debug.log
 # pi/hypa 工具在 cwd 寫的暫存 db，不是專案檔
 .hypa/
 
+# 截圖是產出物: raw/ 是輸入(模擬器或真錶拍的), shot-* 是 shots.mjs 產的
+assets/store/raw/
+assets/store/shot-*.png
+
 # 公開 repo 的保險：land.sh 用 `git add -A`，任何簽署金鑰/憑證被丟進專案就會被推上去
 *.pem
 *.p12
