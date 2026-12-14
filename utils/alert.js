@@ -114,6 +114,13 @@ export function cancel() {
   } catch (e) {}
 }
 
+// UI 回饋: 轉旋鈕換選項時的一聲輕震, 不管提示音設定 (那是運動提示, 不是介面)。
+// 手感在這裡調: cut = 通電長度 ms; 覺得太弱就把 scene 換成 SCENE.drive。
+const UI_TICK = { scene: SCENE.light, cut: 60 }
+export function tap() {
+  pulse(gen, UI_TICK)
+}
+
 function playSound(type) {
   try {
     if (!sounds) sounds = new SystemSounds()

@@ -61,11 +61,25 @@ Page({
     unbindKeys()
   },
 
-  // 選中的那列加 '>' — BUTTON 的底色和字色都是唯讀, 只有 text 能改。
+  // BUTTON 的底色建立後改不了 (prop.MORE / NORMAL_COLOR / BACKGROUND_COLOR 實測皆無效),
+  // 所以換列時把每一列重建一次: 選中的用 START 的紅底。
   mark() {
+    this.rows.forEach((r) => {
+      if (!r.widget) return
+      hmUI.deleteWidget(r.widget)
+      r.widget = null
+    })
     this.rows.forEach((r, i) => {
-      const label = r.labels[Math.max(0, r.values.indexOf(this.cfg[r.key]))]
-      r.widget.setProperty(hmUI.prop.TEXT, `${i === this.sel ? '> ' : ''}${r.title}: ${label}`)
+      r.widget = this.root.createWidget(hmUI.widget.BUTTON, {
+        ...ROW,
+        y: r.y,
+        normal_color: i === this.sel ? 0xd94a3d : 0x2c2c30,
+        press_color: i === this.sel ? 0xa8342a : 0x50505a,
+        text: `${r.title}: ${r.label()}`,
+        color: 0xffffff,
+        text_size: 26,
+        click_func: r.press,
+      })
     })
   },
 
@@ -87,25 +101,16 @@ Page({
   row(y, key, title, labels, values, onPick) {
     const cfg = this.cfg
     const index = () => Math.max(0, values.indexOf(cfg[key]))
-    const press = () => {
+    const r = { y, key, title, label: () => labels[index()], widget: null }
+    r.press = () => {
       cfg[key] = values[(index() + 1) % values.length]
       save(cfg)
-      this.mark()
+      // 只改字不重建: 重建會刪掉正在處理這次點擊的那顆 widget
+      r.widget.setProperty(hmUI.prop.TEXT, `${title}: ${r.label()}`)
       if (onPick) onPick()
     }
-
-    const widget = this.root.createWidget(hmUI.widget.BUTTON, {
-      ...ROW,
-      y,
-      normal_color: 0x2c2c30,
-      press_color: 0x50505a,
-      text: `${title}: ${labels[index()]}`,
-      color: 0xffffff,
-      text_size: 26,
-      click_func: press,
-    })
-    this.rows.push({ key, title, labels, values, widget, press })
-    return widget
+    this.rows.push(r)
+    return r
   },
 
   // 提示區的列: 下面多一行說明它什麼時候生效

@@ -44,6 +44,7 @@ Page({
     })
 
     // 快速開始: 直接用最後一次用的模組, 不進設定
+    this.root = root
     this.sel = 0
     this.labels = [t('start', c), t('presets', c), t('settings', c)]
     this.actions = [
@@ -51,14 +52,7 @@ Page({
       () => push({ url: 'page/index' }),
       () => push({ url: 'page/settings' }),
     ]
-    const colors = [
-      [0xd94a3d, 0xa8342a],
-      [0x2c2c30, 0x50505a],
-      [0x2c2c30, 0x50505a],
-    ]
-    this.items = this.labels.map((label, i) =>
-      this.btn(root, 176 + i * 86, label, colors[i][0], colors[i][1], this.actions[i]),
-    )
+    this.items = []
     this.mark()
 
     // 上方鍵: 轉 = 換選項, 壓 = 確定
@@ -72,11 +66,24 @@ Page({
     })
   },
 
-  // 選中的那顆加 '>' — BUTTON 的底色和字色都是唯讀, 只有 text 能改。
-  // 用 ASCII '>' : ▸ 在錶面字型裡缺字, 會畫成方框。
+  // BUTTON 的底色建立後改不了 (prop.MORE / NORMAL_COLOR / BACKGROUND_COLOR 實測皆無效),
+  // 所以換選取時整組重建: 選中的那顆用 START 的紅底。
   mark() {
-    this.items.forEach((w, i) => {
-      w.setProperty(hmUI.prop.TEXT, (i === this.sel ? '> ' : '') + this.labels[i])
+    this.items.forEach((w) => {
+      try {
+        hmUI.deleteWidget(w)
+      } catch (e) {}
+    })
+    this.items = this.labels.map((label, i) => {
+      const on = i === this.sel
+      return this.btn(
+        this.root,
+        176 + i * 86,
+        label,
+        on ? 0xd94a3d : 0x2c2c30,
+        on ? 0xa8342a : 0x50505a,
+        this.actions[i],
+      )
     })
   },
 
