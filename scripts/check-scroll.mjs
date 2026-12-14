@@ -17,8 +17,9 @@ assert.equal(revealOffset(alert, 0), 4, '第二列只該微調 4px')
 assert.equal(revealOffset(tick, 0), 528 - 400)
 assert.ok(revealOffset(tick, 0) <= MAX_SCROLL)
 
-// 從下面轉回去: 只往回捲到第一列離開上緣為止 (最小位移), 不會一路衝回頂端
-assert.equal(revealOffset(lang, 168), 70, '往回捲只需讓第一列離開上緣即可')
+// 從最底轉回第一列: 直接回頂端, 否則標題會卡在被裁一半的位置
+assert.equal(revealOffset(lang, 168), 0, '回到第一列要捲回頂端, 標題才完整')
+assert.equal(revealOffset(lang, 128), 0, '從中間回來也一樣回頂端')
 // 選到很上面的列時, offset 不可為負
 assert.ok(revealOffset({ y: 40 }, 0) >= 0, 'offset 不可為負')
 
