@@ -101,3 +101,16 @@ node scripts/fix-appname.mjs path/to.zab  # 只處理指定檔
 
 停止、全部完成、頁面被收掉時 `letSleep()` 會把三者還原，否則手錶之後不會再自動熄屏。
 若要撐過「被別的原因熄屏」（例如中途按鍵熄屏很久），才需要把計時搬到 `app-service` 並改用 `createSysTimer`（`@zos/timer`，API_LEVEL 4.0）。
+
+## 硬體按鍵（旋鈕）
+
+Balance 2 的旋鈕**不送 `onDigitalCrown` 角度事件**，轉動是從 `onKey` 以「上下鍵」進來的。實測值（`utils/keymap.js` 有記錄）：
+
+- 往上轉 → `key 40`（`KEY_DOWN`）＝ 下一項
+- 往下轉 → `key 38`（`KEY_UP`）＝ 上一項
+- 按下 → `key 13`（`KEY_SELECT`）＝ 確定；`event 1` 才是 CLICK，`16` 是按下瞬間
+- 下方鍵 → `key 93`（`KEY_SHORTCUT`），後退是系統行為，handler 回 `false` 放行
+
+兩個坑：**`KEY_HOME`（36）在這台按不出來**，拿它當「上方鍵」會讓所有事件被靜默丟掉；`event` 不篩 `CLICK` 的話，按一次會觸發兩次（16 與 1）。
+
+`node scripts/check-keys.mjs` 是這個映射的回歸檢查。
