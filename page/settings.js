@@ -1,9 +1,11 @@
 import * as hmUI from '@zos/ui'
 import { replace } from '@zos/router'
+import { scrollTo } from '@zos/page'
 import { SystemSounds } from '@zos/sensor'
 import { load, save } from '../utils/store'
 import { t } from '../utils/i18n'
-import { screen, pad } from '../utils/screen'
+import { pad } from '../utils/screen'
+import { revealOffset } from '../utils/scroll'
 import { bindKeys, unbindKeys } from '../utils/keys'
 
 const ROW = { x: 48, w: 384, h: 72, radius: 36 }
@@ -13,11 +15,14 @@ Page({
     const cfg = load()
     this.cfg = cfg
 
-    const root = screen()
+    // 這一頁走頁面層捲動 (不是 VIEW_CONTAINER): 只有頁面層才吃 @zos/page 的 scrollTo,
+    // 轉旋鈕換列時才有辦法把選取的那列程式化捲進畫面。
+    const root = { createWidget: (w, p) => hmUI.createWidget(w, p) }
     this.root = root
     this.w = {}
     this.rows = []
     this.sel = 0
+    this.offset = 0
     this.w.title = this.text(0, 40, 52, 36, t('settings', cfg))
     this.w.langSection = this.text(0, 108, 32, 24, t('language', cfg), 0x4f9de0)
     this.w.lang = this.row(150, 'lang', t('lang', cfg), [t('auto', cfg), '中文', 'English'], ['auto', 'zh', 'en'], () =>
@@ -81,6 +86,13 @@ Page({
         click_func: r.press,
       })
     })
+    this.reveal()
+  },
+
+  // 選取的那列 (含說明) 若超出安全範圍才捲, 換算在 utils/scroll.js。
+  reveal() {
+    this.offset = revealOffset(this.rows[this.sel], this.offset)
+    scrollTo({ y: -this.offset })
   },
 
   text(x, y, h, size, str, color = 0xffffff) {
@@ -116,6 +128,7 @@ Page({
   // 提示區的列: 下面多一行說明它什麼時候生效
   alertRow(y, key, title, labels, values, hint, onPick) {
     const btn = this.row(y, key, title, labels, values, onPick)
+    btn.hint = true
     this.text(0, y + 84, 32, 20, hint, 0x777b80)
     return btn
   },

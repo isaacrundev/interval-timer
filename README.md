@@ -114,3 +114,12 @@ Balance 2 的旋鈕**不送 `onDigitalCrown` 角度事件**，轉動是從 `onKe
 兩個坑：**`KEY_HOME`（36）在這台按不出來**，拿它當「上方鍵」會讓所有事件被靜默丟掉；`event` 不篩 `CLICK` 的話，按一次會觸發兩次（16 與 1）。
 
 `node scripts/check-keys.mjs` 是這個映射的回歸檢查。
+
+## 設定頁的捲動
+
+設定頁**不用 `VIEW_CONTAINER`**，改成把 widget 直接建在頁面層 —— 只有頁面層吃 `@zos/page` 的 `scrollTo`，也才做得到「轉旋鈕換列時把選取的那列捲進畫面」。
+
+`VIEW_CONTAINER` 的 `pos_y` 在 `scroll_enable: 1` 下是壞的：設了會整塊位移被裁掉，不是捲動（文件寫明 offset 只在 `scroll_enable: 0` 有效，但那樣就沒有觸控捲動了）。
+
+換算在 `utils/scroll.js` 的 `revealOffset()`：只在選取那列（含說明）超出安全範圍時才捲，且只捲到剛好露出 —— 每格都置中的話，明明看得見的列也會被推走，畫面會一直跳。
+`node scripts/check-scroll.mjs` 是它的回歸檢查。
