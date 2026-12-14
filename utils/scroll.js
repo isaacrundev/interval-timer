@@ -4,6 +4,8 @@ export const SAFE_BOTTOM = 400
 // 內容底 = pad(root, 568) + BOTTOM_PAD 80 = 648, 視窗 480 → 最多捲 168
 export const MAX_SCROLL = 168
 
+// 捲動動畫由頁面自己做 (scrollTo 的 animConfig 在模擬器實測被忽略)。
+
 // 回傳頁面該捲到的 offset。只捲到「選取那列 + 它的說明」剛好露出為止:
 // 每一格都置中的話, 明明看得見的列也會被推走, 畫面會一直跳。
 export function revealOffset(row, current) {

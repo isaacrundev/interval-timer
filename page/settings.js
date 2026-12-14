@@ -50,7 +50,7 @@ Page({
     pad(root, 568)
     this.text(0, 536, 32, 20, soundEnabled() ? t('soundOn', cfg) : t('soundOff', cfg), 0x6f7276)
 
-    this.mark()
+    this.mark(false)
     // 上方鍵: 轉 = 換列, 壓 = 換該列的值 (和點那一列同一個 handler)
     bindKeys({
       onStep: (d) => {
@@ -63,12 +63,13 @@ Page({
   },
 
   onDestroy() {
+    if (this.timer) clearInterval(this.timer)
     unbindKeys()
   },
 
   // BUTTON 的底色建立後改不了 (prop.MORE / NORMAL_COLOR / BACKGROUND_COLOR 實測皆無效),
   // 所以換列時把每一列重建一次: 選中的用 START 的紅底。
-  mark() {
+  mark(animate = true) {
     this.rows.forEach((r) => {
       if (!r.widget) return
       hmUI.deleteWidget(r.widget)
@@ -86,13 +87,31 @@ Page({
         click_func: r.press,
       })
     })
-    this.reveal()
+    this.reveal(animate)
   },
 
   // 選取的那列 (含說明) 若超出安全範圍才捲, 換算在 utils/scroll.js。
-  reveal() {
-    this.offset = revealOffset(this.rows[this.sel], this.offset)
-    scrollTo({ y: -this.offset })
+  reveal(animate = true) {
+    const to = revealOffset(this.rows[this.sel], this.offset)
+    const from = this.offset
+    this.offset = to
+    if (!animate || from === to) {
+      scrollTo({ y: -to })
+      return
+    }
+    // 韌體不吃 scrollTo 的 animConfig (模擬器實測直接被忽略), 所以自己補間:
+    // 分 6 格、easeout 收尾, 一格約 30ms, 全程約 180ms。
+    if (this.timer) clearInterval(this.timer)
+    let i = 0
+    this.timer = setInterval(() => {
+      i += 1
+      const e = 1 - Math.pow(1 - i / 6, 3)
+      scrollTo({ y: -Math.round(from + (to - from) * e) })
+      if (i >= 6) {
+        clearInterval(this.timer)
+        this.timer = null
+      }
+    }, 30)
   },
 
   text(x, y, h, size, str, color = 0xffffff) {
