@@ -8,7 +8,9 @@ import { pad } from '../utils/screen'
 import { revealOffset } from '../utils/scroll'
 import { bindKeys, unbindKeys } from '../utils/keys'
 
-const ROW = { x: 48, w: 384, h: 72, radius: 36 }
+// 寬度以最長的字串 (English「Language: Follow watch」約 281px) 為準,
+// 左右各留 ~29px; 原本 384 寬讓左右各空 51px, 按鈕看起來被拉長。
+const ROW = { x: 70, w: 340, h: 72, radius: 36 }
 
 Page({
   build() {
