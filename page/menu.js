@@ -3,6 +3,7 @@ import { push } from '@zos/router'
 import { load } from '../utils/store'
 import { t, summary } from '../utils/i18n'
 import { screen } from '../utils/screen'
+import { bindKeys, unbindKeys } from '../utils/keys'
 
 const BTN = {
   x: 92,
@@ -43,9 +44,44 @@ Page({
     })
 
     // 快速開始: 直接用最後一次用的模組, 不進設定
-    this.btn(root, 176, t('start', c), 0xd94a3d, 0xa8342a, () => push({ url: 'page/timer' }))
-    this.btn(root, 262, t('presets', c), 0x2c2c30, 0x50505a, () => push({ url: 'page/index' }))
-    this.btn(root, 348, t('settings', c), 0x2c2c30, 0x50505a, () => push({ url: 'page/settings' }))
+    this.sel = 0
+    this.labels = [t('start', c), t('presets', c), t('settings', c)]
+    this.actions = [
+      () => push({ url: 'page/timer' }),
+      () => push({ url: 'page/index' }),
+      () => push({ url: 'page/settings' }),
+    ]
+    const colors = [
+      [0xd94a3d, 0xa8342a],
+      [0x2c2c30, 0x50505a],
+      [0x2c2c30, 0x50505a],
+    ]
+    this.items = this.labels.map((label, i) =>
+      this.btn(root, 176 + i * 86, label, colors[i][0], colors[i][1], this.actions[i]),
+    )
+    this.mark()
+
+    // 上方鍵: 轉 = 換選項, 壓 = 確定
+    bindKeys({
+      onStep: (d) => {
+        const n = this.labels.length
+        this.sel = (this.sel + d + n) % n
+        this.mark()
+      },
+      onConfirm: () => this.actions[this.sel](),
+    })
+  },
+
+  // 選中的那顆加 '>' — BUTTON 的底色和字色都是唯讀, 只有 text 能改。
+  // 用 ASCII '>' : ▸ 在錶面字型裡缺字, 會畫成方框。
+  mark() {
+    this.items.forEach((w, i) => {
+      w.setProperty(hmUI.prop.TEXT, (i === this.sel ? '> ' : '') + this.labels[i])
+    })
+  },
+
+  onDestroy() {
+    unbindKeys()
   },
 
   btn(root, y, text, normal, press, fn) {

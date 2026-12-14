@@ -3,6 +3,7 @@ import { push, replace } from '@zos/router'
 import { load, save } from '../utils/store'
 import { t, fmtTime } from '../utils/i18n'
 import { screen, pad, W, H } from '../utils/screen'
+import { bindKeys, unbindKeys } from '../utils/keys'
 
 // 數值點一下就開系統轉盤 (WIDGET_PICKER) 上下撥; secs = 時間欄位, 轉盤分「分」「秒」兩輪
 const ROWS = [
@@ -105,6 +106,29 @@ Page({
       text_size: 34,
       click_func: () => push({ url: 'page/timer' }),
     })
+
+    // 上方鍵: 轉 = 換 1-5 組 (和點號碼一樣要重繪), 壓 = 直接開始
+    this.busy = false
+    this.switching = false
+    bindKeys({
+      onStep: (d) => {
+        if (this.busy || this.switching) return
+        const n = cfg.presets.length
+        const next = (cfg.preset + d + n) % n
+        if (next === cfg.preset) return
+        cfg.preset = next
+        this.switching = true
+        save(cfg)
+        replace({ url: 'page/index' })
+      },
+      onConfirm: () => {
+        if (!this.busy) push({ url: 'page/timer' })
+      },
+    })
+  },
+
+  onDestroy() {
+    unbindKeys()
   },
 
   show(row) {
@@ -114,6 +138,7 @@ Page({
   // 轉盤: 撥動只改暫存值, 按完成 (event 2) 才寫回存檔
   pick(row) {
     const cfg = this.cfg
+    this.busy = true
     const cur = this.cur[row.key]
     this.mins = Math.min(Math.floor(row.max / 60), Math.floor(cur / 60))
     this.secs = cur % 60
@@ -159,5 +184,6 @@ Page({
     this.cur[row.key] = Math.min(row.max, Math.max(row.min, v))
     this.values[row.key].setProperty(hmUI.prop.TEXT, this.show(row))
     save(this.cfg)
+    this.busy = false
   },
 })

@@ -4,6 +4,7 @@ import { SystemSounds } from '@zos/sensor'
 import { load, save } from '../utils/store'
 import { t } from '../utils/i18n'
 import { screen, pad } from '../utils/screen'
+import { bindKeys, unbindKeys } from '../utils/keys'
 
 const ROW = { x: 48, w: 384, h: 72, radius: 36 }
 
@@ -15,6 +16,8 @@ Page({
     const root = screen()
     this.root = root
     this.w = {}
+    this.rows = []
+    this.sel = 0
     this.w.title = this.text(0, 40, 52, 36, t('settings', cfg))
     this.w.langSection = this.text(0, 108, 32, 24, t('language', cfg), 0x4f9de0)
     this.w.lang = this.row(150, 'lang', t('lang', cfg), [t('auto', cfg), '中文', 'English'], ['auto', 'zh', 'en'], () =>
@@ -41,6 +44,29 @@ Page({
 
     pad(root, 568)
     this.text(0, 536, 32, 20, soundEnabled() ? t('soundOn', cfg) : t('soundOff', cfg), 0x6f7276)
+
+    this.mark()
+    // 上方鍵: 轉 = 換列, 壓 = 換該列的值 (和點那一列同一個 handler)
+    bindKeys({
+      onStep: (d) => {
+        const n = this.rows.length
+        this.sel = (this.sel + d + n) % n
+        this.mark()
+      },
+      onConfirm: () => this.rows[this.sel].press(),
+    })
+  },
+
+  onDestroy() {
+    unbindKeys()
+  },
+
+  // 選中的那列加 '>' — BUTTON 的底色和字色都是唯讀, 只有 text 能改。
+  mark() {
+    this.rows.forEach((r, i) => {
+      const label = r.labels[Math.max(0, r.values.indexOf(this.cfg[r.key]))]
+      r.widget.setProperty(hmUI.prop.TEXT, `${i === this.sel ? '> ' : ''}${r.title}: ${label}`)
+    })
   },
 
   text(x, y, h, size, str, color = 0xffffff) {
@@ -60,23 +86,26 @@ Page({
   // 一般設定列: [標題: 值] 一顆按鈕, 點一下就換下一個值
   row(y, key, title, labels, values, onPick) {
     const cfg = this.cfg
-    const label = () => labels[Math.max(0, values.indexOf(cfg[key]))]
+    const index = () => Math.max(0, values.indexOf(cfg[key]))
+    const press = () => {
+      cfg[key] = values[(index() + 1) % values.length]
+      save(cfg)
+      this.mark()
+      if (onPick) onPick()
+    }
 
-    return this.root.createWidget(hmUI.widget.BUTTON, {
+    const widget = this.root.createWidget(hmUI.widget.BUTTON, {
       ...ROW,
       y,
       normal_color: 0x2c2c30,
       press_color: 0x50505a,
-      text: `${title}: ${label()}`,
+      text: `${title}: ${labels[index()]}`,
       color: 0xffffff,
       text_size: 26,
-      click_func: () => {
-        cfg[key] = values[(values.indexOf(cfg[key]) + 1) % values.length]
-        save(cfg)
-        this.w[key].setProperty(hmUI.prop.TEXT, `${title}: ${label()}`)
-        if (onPick) return onPick()
-      },
+      click_func: press,
     })
+    this.rows.push({ key, title, labels, values, widget, press })
+    return widget
   },
 
   // 提示區的列: 下面多一行說明它什麼時候生效
